@@ -1,0 +1,22 @@
+name: Backup DB
+
+on:
+  schedule:
+    - cron: "7 19 * * *" # 02:07 WIB; menit 0 dihindari karena antrean GitHub paling padat
+  workflow_dispatch: # tombol "Run workflow" buat jalan manual
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash backup.sh
+        env:
+          DATABASES: ${{ secrets.DATABASES }}
+          BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
