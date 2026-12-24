@@ -1,0 +1,55 @@
+name: Tes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# Tidak ada secret di sini: semua database di bawah hanya hidup selama tes.
+jobs:
+  palsu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 -m unittest tests.test_palsu
+
+  asli:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nama: Postgres, image: "postgres:18", port: 5432, url: "postgresql://postgres:p%40ss@127.0.0.1:5432", sehat: 'pg_isready -h 127.0.0.1' }
+          - { nama: Postgres, image: "postgres:17", port: 5432, url: "postgresql://postgres:p%40ss@127.0.0.1:5432", sehat: 'pg_isready -h 127.0.0.1' }
+          - { nama: MySQL, image: "mysql:8.4", port: 3306, url: "mysql://root:p%40ss@127.0.0.1:3306", sehat: 'mysqladmin ping -h 127.0.0.1 -uroot -pp@ss' }
+          - { nama: MariaDB, image: "mariadb:11.8", port: 3306, url: "mariadb://root:p%40ss@127.0.0.1:3306", sehat: 'healthcheck.sh --connect --innodb_initialized' }
+          - { nama: Mongo, image: "mongo:8.0", port: 27017, url: "mongodb://root:p%40ss@127.0.0.1:27017", sehat: 'mongosh --quiet --host $(hostname -i) -u root -p p@ss --eval 1' }
+          - { nama: Redis, image: "redis:8", port: 6379, url: "redis://127.0.0.1:6379", sehat: 'redis-cli ping' }
+          - { nama: Redis, image: "valkey/valkey:8", port: 6379, url: "valkey://127.0.0.1:6379", sehat: 'valkey-cli ping' }
+    name: ${{ matrix.image }}
+    services:
+      db:
+        image: ${{ matrix.image }}
+        ports: ["${{ matrix.port }}:${{ matrix.port }}"]
+        # Saat pertama menyala, server sementara hanya mendengar di dalam container; karena itu dicek lewat jaringan.
+        options: >-
+          --health-cmd "${{ matrix.sehat }}" --health-interval 3s --health-timeout 5s --health-retries 40
+        env:
+          POSTGRES_PASSWORD: p@ss
+          MYSQL_ROOT_PASSWORD: p@ss
+          MARIADB_ROOT_PASSWORD: p@ss
+          MONGO_INITDB_ROOT_USERNAME: root
+          MONGO_INITDB_ROOT_PASSWORD: p@ss
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash pasang_alat.sh
+        env:
+          DATABASES: tes|${{ matrix.url }}
+      - run: |
+          export "TES_$(tr '[:lower:]' '[:upper:]' <<<'${{ matrix.nama }}')=${{ matrix.url }}"
+          python3 -m unittest -v tests.test_asli.Tes${{ matrix.nama }}
