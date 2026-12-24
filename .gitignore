@@ -3,3 +3,5 @@
 *.gz
 *.gpg
 __pycache__/
+db.txt
+passwd.txt
