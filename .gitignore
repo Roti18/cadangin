@@ -2,6 +2,11 @@
 *.sql
 *.gz
 *.gpg
+*.gpg.[0-9][0-9][0-9]
+*.db
+*.pgdump
+*.mongo
+*.redis
 __pycache__/
 db.txt
 passwd.txt
