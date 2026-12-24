@@ -26,7 +26,7 @@ backup_one() { # nama url token; kalau gagal, alasannya di $reason
   if [[ $url == d1://* ]]; then
     D1_TOKEN=$token "${PYTHON:-python3}" "$root/dump_d1.py" "$url" dump.sql || { reason="dump gagal"; return 1; }
   else
-    curl -fsS --retry 3 --max-time 600 -H "Authorization: Bearer $token" \
+    curl -fsS --retry 3 --retry-all-errors --max-time 600 -H "Authorization: Bearer $token" \
       -o dump.sql "$url/dump" || { reason="dump gagal"; return 1; }
 
     # Dump Turso yang utuh selalu ditutup COMMIT; tanpa itu berarti terpotong.
@@ -43,7 +43,7 @@ backup_one() { # nama url token; kalau gagal, alasannya di $reason
   # ponytail: >50 MB dianggap gagal; pecah pakai `split` kalau DB sudah sebesar itu.
   (($(wc -c <"$file") <= max_bytes)) || { reason="file lebih dari 50 MB"; return 1; }
 
-  curl -fsS --retry 3 --max-time 600 -o /dev/null --form-string "chat_id=$TELEGRAM_CHAT_ID" \
+  curl -fsS --retry 3 --retry-all-errors --max-time 600 -o /dev/null --form-string "chat_id=$TELEGRAM_CHAT_ID" \
     -F "document=@$file" "$api/sendDocument" || { reason="kirim ke Telegram gagal"; return 1; }
 
   ((restorable)) || { reason="terkirim, tapi gagal tes restore"; return 1; }
@@ -65,6 +65,6 @@ done <<<"$(tr -d ' \t\r' <<<"$DATABASES")"
 
 icon="✅"
 ((total > 0 && ok == total)) || icon="❌"
-curl -fsS --retry 3 --max-time 60 -o /dev/null --form-string "chat_id=$TELEGRAM_CHAT_ID" \
+curl -fsS --retry 3 --retry-all-errors --max-time 60 -o /dev/null --form-string "chat_id=$TELEGRAM_CHAT_ID" \
   --form-string "text=$icon Backup $today: $ok/$total berhasil$failed" "$api/sendMessage" || exit 1
 [[ $icon == "✅" ]]
