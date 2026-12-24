@@ -1,0 +1,23 @@
+name: Keepalive
+
+# Di repo public, GitHub mematikan jadwal kalau 60 hari tidak ada aktivitas.
+# Dipisah dari backup.yml supaya job yang memegang secret tetap tanpa izin tulis.
+on:
+  schedule:
+    - cron: "23 5 1 * *" # tanggal 1 tiap bulan
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --allow-empty -m "chore: keep scheduled backup active"
+          git push
