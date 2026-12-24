@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Dump semua DB Turso di $DATABASES -> gzip -> enkripsi -> kirim ke Telegram.
-# Format DATABASES, satu baris per DB:  nama|libsql://host|token
+# Dump semua DB Turso dan Cloudflare D1 di $DATABASES -> gzip -> enkripsi -> kirim ke Telegram.
+# Format DATABASES, satu baris per DB:  nama|libsql://host|token  atau  nama|d1://ACCOUNT_ID/DATABASE_ID|token
 set -uo pipefail
 
 : "${DATABASES:?belum diisi}" "${BACKUP_PASSWORD:?belum diisi}"
@@ -23,11 +23,15 @@ backup_one() { # nama url token; kalau gagal, alasannya di $reason
   [[ $name =~ ^[A-Za-z0-9_-]+$ && -n $url && -n $token ]] ||
     { reason="format baris salah"; return 1; }
 
-  curl -fsS --retry 3 --max-time 600 -H "Authorization: Bearer $token" \
-    -o dump.sql "$url/dump" || { reason="dump gagal"; return 1; }
+  if [[ $url == d1://* ]]; then
+    D1_TOKEN=$token "${PYTHON:-python3}" "$root/dump_d1.py" "$url" dump.sql || { reason="dump gagal"; return 1; }
+  else
+    curl -fsS --retry 3 --max-time 600 -H "Authorization: Bearer $token" \
+      -o dump.sql "$url/dump" || { reason="dump gagal"; return 1; }
 
-  # Dump utuh selalu ditutup COMMIT; tanpa itu berarti terpotong.
-  [[ $(tail -n 1 dump.sql) == "COMMIT;" ]] || { reason="dump terpotong"; return 1; }
+    # Dump Turso yang utuh selalu ditutup COMMIT; tanpa itu berarti terpotong.
+    [[ $(tail -n 1 dump.sql) == "COMMIT;" ]] || { reason="dump terpotong"; return 1; }
+  fi
 
   # Gagal tes restore tetap dikirim: backup yang perlu diperbaiki lebih baik daripada tidak ada.
   "${PYTHON:-python3}" "$root/cek_dump.py" dump.sql || restorable=0
