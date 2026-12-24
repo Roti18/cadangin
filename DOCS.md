@@ -1,68 +1,55 @@
-# Cek file backup
+# Buka dan restore backup
 
-Semua perintah dijalankan di **PowerShell**. Python dan `gpg` harus sudah terpasang.
+Perintah di bawah dijalankan di **PowerShell** dari folder project ini. Python dan `gpg` harus sudah terpasang.
 
-Download dulu file `.sql.gz.gpg` dari chat bot Telegram ke folder Downloads.
+## 1. Buka kunci
 
-## 1. Pilih file
-
-Ganti nama DB dan tanggalnya sesuai file yang mau dicek:
+Download file `.gz.gpg` dari chat bot Telegram ke folder Downloads, lalu:
 
 ```powershell
-cd $HOME\Downloads
-$f = "lament_2026-12-24"
+python -m cadangin buka "$HOME\Downloads\lament_2026-12-24.sql.gz.gpg"
 ```
 
-## 2. Buka kunci
+Ketik `BACKUP_PASSWORD` waktu diminta (hurufnya memang tidak kelihatan). File terbuka muncul di folder yang sama, dan isinya langsung dicek.
 
-Ketik `BACKUP_PASSWORD` waktu diminta (hurufnya memang tidak kelihatan):
+Kalau backup-nya terpecah jadi `.001`, `.002`, dan seterusnya, download semuanya lalu pakai `*`:
 
 ```powershell
-gpg --pinentry-mode loopback -o "$f.sql.gz" -d "$f.sql.gz.gpg"
+python -m cadangin buka "$HOME\Downloads\toko_2026-12-24.pgdump.gz.gpg.*"
 ```
 
-## 3. Extract jadi .sql
+## 2. Restore
+
+Restore ke database **baru** dulu, cek isinya, baru arahkan aplikasinya ke sana.
+
+| Jenis | Perintah |
+|---|---|
+| Turso | `turso db create lament-restore --from-dump lament_2026-12-24.sql` |
+| D1 | `npx wrangler d1 create pantau-restore`, lalu `npx wrangler d1 execute pantau-restore --remote --file pantau_2026-12-24.sql` |
+| PostgreSQL | `pg_restore --no-owner --no-privileges -d "postgresql://..." toko_2026-12-24.pgdump` |
+| MySQL, MariaDB | `mysql -h HOST -u USER -p DB_BARU -e "source blog_2026-12-24.mysql.sql"` |
+| MongoDB | `mongorestore --uri "mongodb://..." --archive=app_2026-12-24.mongo` |
+| Redis, Valkey | Git Bash atau Linux: `redis-cli -u "redis://..." --pipe < cache_2026-12-24.redis` |
+| SQLite | file `.db` langsung bisa dipakai |
+
+- **PostgreSQL**: `pg_restore` harus sama atau lebih baru dari versi yang membuat backup. Hapus `--no-owner --no-privileges` kalau role di server tujuan sama dengan aslinya. Di server versi 16 ke bawah, pesan `transaction_timeout` boleh diabaikan.
+- **MongoDB**: untuk mencoba tanpa menyentuh data asli, tambahkan `--nsFrom="app.*" --nsTo="app_coba.*"`.
+- **Redis**: key yang waktunya sudah lewat tidak dihidupkan lagi, dan key bernama sama akan ditimpa.
+
+## 3. Hapus file yang tidak terkunci
 
 ```powershell
-python -m gzip -d "$f.sql.gz"
-```
-
-## 4. Tes restore
-
-Tidak muncul apa-apa berarti lolos:
-
-```powershell
-python D:\project\cadangin\cek_dump.py "$f.sql"
-```
-
-Sesuaikan path-nya dengan lokasi folder project ini.
-
-## 5. Hitung isi
-
-Satu tabel (ganti `tracks` dengan nama tabel lain kalau perlu):
-
-```powershell
-python -c "import sqlite3; db=sqlite3.connect(':memory:'); db.executescript(open('$f.sql',encoding='utf-8').read()); print('tracks:', db.execute('select count(*) from tracks').fetchone()[0])"
-```
-
-Semua tabel:
-
-```powershell
-python -c "import sqlite3; db=sqlite3.connect(':memory:'); db.executescript(open('$f.sql',encoding='utf-8').read()); [print(t+':', db.execute('select count(*) from ['+t+']').fetchone()[0]) for (t,) in db.execute('select name from sqlite_master where type=?',('table',)).fetchall() if '_fts' not in t]"
-```
-
-## 6. Hapus file yang tidak terkunci
-
-```powershell
-Remove-Item "$f.sql", "$f.sql.gz"
+Remove-Item "$HOME\Downloads\lament_2026-12-24.sql"
 ```
 
 ## Kalau error
 
 | Pesan | Artinya |
 |---|---|
-| `decryption failed: Bad session key` | password salah |
-| `No such file or directory` | nama di `$f` salah atau PowerShell ada di folder lain |
-| `UNIQUE constraint failed: lyrics_fts_data.id` | langkah 4 belum dijalankan |
+| `gpg gagal` + `Bad session key` | password salah |
+| `gpg gagal` + pesan lain | file rusak, atau ada potongan yang belum di-download |
+| `gpg belum terpasang` | pasang [Gpg4win](https://gpg4win.org), lalu buka ulang PowerShell |
+| `... sudah ada` | file hasil sebelumnya masih ada, hapus atau pindahkan dulu |
+| `cek isi: GAGAL` | file terbuka tapi isinya bermasalah, jangan langsung dipakai restore |
 
-Ukuran file di Telegram jauh lebih kecil dari database-nya karena sudah dikompres.
+Backup dari sebelum versi ini (`nama_tanggal.sql.gz.gpg`) tetap bisa dibuka dengan perintah yang sama.
