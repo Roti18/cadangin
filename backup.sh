@@ -8,6 +8,7 @@ set -uo pipefail
 api="${TELEGRAM_API:-https://api.telegram.org}/bot$TELEGRAM_BOT_TOKEN"
 max_bytes="${MAX_BYTES:-50000000}" # batas sendDocument Bot API
 
+root=$(cd "$(dirname "$0")" && pwd)
 umask 077
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -15,7 +16,7 @@ cd "$work" || exit 1
 today=$(TZ=WIB-7 date +%F)
 
 backup_one() { # nama url token; kalau gagal, alasannya di $reason
-  local name=$1 url=${2/#libsql:/https:} token=$3 file="$1_$today.sql.gz.gpg"
+  local name=$1 url=${2/#libsql:/https:} token=$3 file="$1_$today.sql.gz.gpg" restorable=1
   url=${url%%\?*}
   url=${url%/}
 
@@ -28,6 +29,9 @@ backup_one() { # nama url token; kalau gagal, alasannya di $reason
   # Dump utuh selalu ditutup COMMIT; tanpa itu berarti terpotong.
   [[ $(tail -n 1 dump.sql) == "COMMIT;" ]] || { reason="dump terpotong"; return 1; }
 
+  # Gagal tes restore tetap dikirim: backup yang perlu diperbaiki lebih baik daripada tidak ada.
+  "${PYTHON:-python3}" "$root/cek_dump.py" dump.sql || restorable=0
+
   gzip -9c dump.sql | gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-fd 3 \
     --symmetric --cipher-algo AES256 -o "$file" 3<<<"$BACKUP_PASSWORD" ||
     { reason="enkripsi gagal"; return 1; }
@@ -37,6 +41,8 @@ backup_one() { # nama url token; kalau gagal, alasannya di $reason
 
   curl -fsS --retry 3 --max-time 600 -o /dev/null --form-string "chat_id=$TELEGRAM_CHAT_ID" \
     -F "document=@$file" "$api/sendDocument" || { reason="kirim ke Telegram gagal"; return 1; }
+
+  ((restorable)) || { reason="terkirim, tapi gagal tes restore"; return 1; }
 }
 
 total=0 ok=0 failed=""
