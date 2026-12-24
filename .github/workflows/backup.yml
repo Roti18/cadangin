@@ -10,11 +10,14 @@ permissions:
 
 jobs:
   backup:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    runs-on: ubuntu-24.04 # versi alat di pasang_alat.sh mengikuti ini
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
-      - run: bash backup.sh
+      - run: bash pasang_alat.sh
+        env:
+          DATABASES: ${{ secrets.DATABASES }}
+      - run: python3 -m cadangin
         env:
           DATABASES: ${{ secrets.DATABASES }}
           BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
