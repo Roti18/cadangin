@@ -32,10 +32,10 @@ python -m gzip -d "$f.sql.gz"
 Tidak muncul apa-apa berarti lolos:
 
 ```powershell
-python D:\project\backupin\cek_dump.py "$f.sql"
+python D:\project\cadangin\cek_dump.py "$f.sql"
 ```
 
-Kalau folder project sudah di-rename, sesuaikan path-nya.
+Sesuaikan path-nya dengan lokasi folder project ini.
 
 ## 5. Hitung isi
 
