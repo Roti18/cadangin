@@ -9,7 +9,7 @@ Tiap DB jadi satu file `nama_tanggal.sql.gz.gpg`, terenkripsi AES256.
 2. Buka `https://api.telegram.org/bot<TOKEN>/getUpdates`, ambil angka di `chat.id`.
 3. Buat token tiap DB: `turso db tokens create <nama-db> --read-only`. URL-nya: `turso db show <nama-db> --url`.
    Untuk Cloudflare D1: buat API token dengan izin **D1 > Edit** (export butuh izin tulis). Account ID: `npx wrangler whoami`. Database ID: `npx wrangler d1 info <nama-db>`.
-4. Push folder ini ke repo GitHub **private**.
+4. Push folder ini ke repo GitHub. Kalau repo-nya public, `keepalive.yml` membuat commit kosong tiap bulan supaya jadwalnya tidak dimatikan GitHub setelah 60 hari tanpa aktivitas. Nama DB dan log backup ikut terlihat publik.
 5. Isi di Settings > Secrets and variables > Actions:
 
 | Secret | Isi |
