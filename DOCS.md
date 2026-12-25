@@ -30,7 +30,7 @@ Restore ke database **baru** dulu, cek isinya, baru arahkan aplikasinya ke sana.
 | MySQL, MariaDB | `mysql -h HOST -u USER -p DB_BARU -e "source blog_2026-12-24.mysql.sql"` |
 | MongoDB | `mongorestore --uri "mongodb://..." --archive=app_2026-12-24.mongo` |
 | Redis, Valkey | Git Bash atau Linux: `redis-cli -u "redis://..." --pipe < cache_2026-12-24.redis` |
-| SQLite | file `.db` langsung bisa dipakai |
+| SQLite | sqlite3 pantau.db ".read pantau_2026-12-25.sql" |
 
 - **PostgreSQL**: `pg_restore` harus sama atau lebih baru dari versi yang membuat backup. Hapus `--no-owner --no-privileges` kalau role di server tujuan sama dengan aslinya. Di server versi 16 ke bawah, pesan `transaction_timeout` boleh diabaikan.
 - **MongoDB**: untuk mencoba tanpa menyentuh data asli, tambahkan `--nsFrom="app.*" --nsTo="app_coba.*"`.
