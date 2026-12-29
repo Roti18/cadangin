@@ -2,7 +2,7 @@
 
 Backup otomatis untuk PostgreSQL, MySQL, MariaDB, MongoDB, Redis, SQLite, Turso, dan Cloudflare D1. Semua database dicadangkan tiap hari, dicek, dienkripsi, lalu dikirim ke Telegram.
 
-Berjalan di GitHub Actions, jadi tidak perlu server sendiri dan tidak ada paket Python yang harus dipasang. Jadwalnya jam 02:07 WIB, tapi GitHub bisa telat beberapa jam.
+Berjalan di GitHub Actions, jadi tidak perlu server sendiri dan tidak ada paket Python yang harus dipasang. Jadwalnya jam 02:07 WIB lewat Cloudflare Worker cron (`worker/`) yang memicu `workflow_dispatch`, karena jadwal bawaan GitHub bisa telat beberapa jam.
 
 ```
 dump → cek isi → gzip → enkripsi AES256 → (pecah kalau > 49 MB) → Telegram
@@ -43,6 +43,16 @@ Belum didukung: SQL Server, Oracle, ClickHouse, Elasticsearch, Firestore, Dynamo
 | `TELEGRAM_CHAT_ID` | angka dari langkah 2 |
 
 5. Tes: tab Actions > Backup DB > Run workflow.
+
+### Pemicu jadwal (Cloudflare Worker)
+
+Workflow `backup.yml` hanya punya `workflow_dispatch`; jadwal harian dipicu Worker di folder `worker/` (cron `7 19 * * *` = 02:07 WIB).
+
+1. Buat fine-grained PAT untuk repo ini dengan izin **Actions: Read and write**.
+2. Di folder `worker/`, simpan tokennya: `npx wrangler secret put GITHUB_TOKEN`
+3. Deploy: `npx wrangler deploy`
+
+Tanpa Worker, backup tetap bisa dijalankan manual dari tab Actions.
 
 ### Isi `DATABASES`
 

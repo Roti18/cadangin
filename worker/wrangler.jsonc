@@ -1,0 +1,19 @@
+{
+  "name": "cadangin-trigger",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-29",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "vars": {
+    "GITHUB_REPO": "Roti18/cadangin",
+    "WORKFLOW_FILE": "backup.yml",
+    "GITHUB_REF": "main"
+  },
+  "triggers": {
+    "crons": ["7 19 * * *"]
+  }
+}
